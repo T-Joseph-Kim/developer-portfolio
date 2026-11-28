@@ -1,7 +1,5 @@
-/* global process */
+import { noStore, upstash } from './_upstash.js';
 
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 // Legacy single counter: kept as the ❤️ count so existing likes carry over.
 const KEY = 'activity_hub_likes';
 // Hash of the other emoji counts: { fire: n, clap: n, rocket: n }
@@ -21,37 +19,8 @@ async function readReactions() {
   return counts;
 }
 
-function assertEnv() {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    throw new Error('Missing REST URL/TOKEN env vars. Expected UPSTASH_REDIS_REST_* or KV_REST_API_*');
-  }
-}
-
-async function upstash(command) {
-  assertEnv();
-  const response = await fetch(`${UPSTASH_URL}/${command.join('/')}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${UPSTASH_TOKEN}`,
-    },
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Upstash error (${response.status}): ${text}`);
-  }
-
-  const data = await response.json();
-  if (data.error) {
-    throw new Error(`Upstash command error: ${data.error}`);
-  }
-  return data.result;
-}
-
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+  noStore(res);
 
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });

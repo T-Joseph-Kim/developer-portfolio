@@ -3,6 +3,7 @@ import { useTheme } from '../contexts/ThemeContext';
 
 const terminalLines: string[] = [
   'building about section',
+  'compiling education section',
   'wiring up experience section',
   'rendering projects section',
   'polishing contact links',

@@ -21,7 +21,7 @@ const ANIMATION_CONFIG = {
 } as const;
 
 export default function ProfileCard({
-  photoUrl = "/headshot.png",
+  photoUrl = "/headshot.webp",
 }: ProfileCardProps): React.JSX.Element {
   const { isDarkMode } = useTheme();
   const wrapRef = useRef<HTMLDivElement>(null);

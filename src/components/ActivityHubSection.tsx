@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CloudSun, Download, ExternalLink, Github, Headphones } from 'lucide-react';
+import { Download, ExternalLink, Github, Headphones, Music2 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import KittyDash from './KittyDash';
 
 interface SpotifyTrack {
   title: string;
@@ -9,13 +10,6 @@ interface SpotifyTrack {
   albumArtUrl: string;
   songUrl: string;
   playedAt: string;
-}
-
-interface WeatherSnapshot {
-  temperatureF: number;
-  temperatureC: number;
-  weatherLabel: string;
-  windMph: number;
 }
 
 const GITHUB_USERNAME = 'T-Joseph-Kim';
@@ -72,20 +66,6 @@ const getSpotifyTrackId = (songUrl: string): string | null => {
   return match?.[1] ?? null;
 };
 
-const toWeatherLabel = (code: number): string => {
-  if (code === 0) return 'Clear sky';
-  if ([1, 2].includes(code)) return 'Partly cloudy';
-  if (code === 3) return 'Overcast';
-  if ([45, 48].includes(code)) return 'Fog';
-  if ([51, 53, 55, 56, 57].includes(code)) return 'Drizzle';
-  if ([61, 63, 65, 66, 67].includes(code)) return 'Rain';
-  if ([71, 73, 75, 77].includes(code)) return 'Snow';
-  if ([80, 81, 82].includes(code)) return 'Rain showers';
-  if ([85, 86].includes(code)) return 'Snow showers';
-  if ([95, 96, 99].includes(code)) return 'Thunderstorm';
-  return 'Unknown';
-};
-
 const fetchRecentTrackOnce = async (): Promise<SpotifyTrack | null> => {
   if (!SPOTIFY_RECENT_ENDPOINT) return null;
   if (recentTrackCache !== undefined) return recentTrackCache;
@@ -119,8 +99,6 @@ function ActivityHubSection(): React.JSX.Element {
   );
   const [reacted, setReacted] = useState<ReactionId[]>(() => readStoredJson<ReactionId[]>(REACTED_STORAGE_KEY, []));
   const [pending, setPending] = useState<ReactionId | null>(null);
-  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
-  const [isLoadingWeather, setIsLoadingWeather] = useState<boolean>(true);
 
   useEffect(() => {
     if (!SPOTIFY_RECENT_ENDPOINT) return;
@@ -163,52 +141,6 @@ function ActivityHubSection(): React.JSX.Element {
     loadReactions();
     return () => {
       isMounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadWeather = async (): Promise<void> => {
-      try {
-        const response = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=29.6516&longitude=-82.3248&current=temperature_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
-        );
-        if (!response.ok) throw new Error('Could not load weather');
-        const data = (await response.json()) as {
-          current?: {
-            temperature_2m?: number;
-            weather_code?: number;
-            wind_speed_10m?: number;
-          };
-        };
-        if (!isMounted) return;
-        const tempF = data.current?.temperature_2m;
-        const weatherCode = data.current?.weather_code;
-        const windMph = data.current?.wind_speed_10m;
-        if (typeof tempF !== 'number' || typeof weatherCode !== 'number' || typeof windMph !== 'number') {
-          throw new Error('Invalid weather payload');
-        }
-
-        setWeather({
-          temperatureF: tempF,
-          temperatureC: (tempF - 32) * (5 / 9),
-          weatherLabel: toWeatherLabel(weatherCode),
-          windMph,
-        });
-      } catch {
-        if (!isMounted) return;
-        setWeather(null);
-      } finally {
-        if (isMounted) setIsLoadingWeather(false);
-      }
-    };
-
-    loadWeather();
-    const interval = window.setInterval(loadWeather, 10 * 60 * 1000);
-    return () => {
-      isMounted = false;
-      window.clearInterval(interval);
     };
   }, []);
 
@@ -383,8 +315,28 @@ function ActivityHubSection(): React.JSX.Element {
             )}
 
             {!isLoadingTrack && !track && (
-              <div className={`rounded-xl border p-3 text-sm ${isDarkMode ? 'border-white/10 bg-white/[0.04] text-gray-300' : 'border-black/10 bg-black/[0.03] text-gray-700'}`}>
-                ERROR SPOTIFY ENDPOINT NOT CONFIGURED OR FAILED TO LOAD TRACK
+              <div
+                className={`flex items-center gap-4 rounded-2xl border p-4 ${
+                  isDarkMode
+                    ? 'border-emerald-300/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.03] to-white/[0.03]'
+                    : 'border-emerald-700/20 bg-gradient-to-br from-emerald-500/10 via-black/[0.01] to-black/[0.03]'
+                }`}
+              >
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ${
+                    isDarkMode ? 'bg-emerald-400/15 text-emerald-300' : 'bg-emerald-500/15 text-emerald-700'
+                  }`}
+                >
+                  <Music2 className="h-7 w-7" />
+                </div>
+                <div className="min-w-0">
+                  <p className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    The aux cord is taking a break 🎧
+                  </p>
+                  <p className={`mt-0.5 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                    Couldn&apos;t reach Spotify right now. Check back soon to see what I&apos;ve been listening to.
+                  </p>
+                </div>
               </div>
             )}
           </motion.article>
@@ -472,28 +424,7 @@ function ActivityHubSection(): React.JSX.Element {
               isDarkMode ? 'border-white/10 bg-black/30' : 'border-black/10 bg-white/70'
             }`}
           >
-            <div className="flex items-center gap-2">
-              <CloudSun className={`h-5 w-5 ${isDarkMode ? 'text-emerald-300' : 'text-emerald-700'}`} />
-              <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Gainesville Weather</h3>
-            </div>
-            {isLoadingWeather && <p className={`mt-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Loading weather...</p>}
-            {!isLoadingWeather && weather && (
-              <div className="mt-4">
-                <p className={`text-4xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {Math.round(weather.temperatureF)}°F
-                  <span className={`ml-2 text-base font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                    ({Math.round(weather.temperatureC)}°C)
-                  </span>
-                </p>
-                <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>{weather.weatherLabel}</p>
-                <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Wind: {Math.round(weather.windMph)} mph</p>
-              </div>
-            )}
-            {!isLoadingWeather && !weather && (
-              <p className={`mt-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                Weather data unavailable right now.
-              </p>
-            )}
+            <KittyDash />
           </motion.article>
 
         </div>
