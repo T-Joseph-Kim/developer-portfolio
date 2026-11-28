@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
-import { ChevronDown, ExternalLink } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React from 'react';
+import { ExternalLink, Microscope } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
+import GlowCard from './GlowCard';
 
 interface ExperienceItem {
   company: string;
   role: string;
-  dates: string;
-  logo: string;
+  dates?: string;
+  logo?: string;
   tech: string[];
-  details: string[];
+  summary: string;
   websiteUrl?: string;
+  glow: [string, string];
 }
 
 const experiences: ExperienceItem[] = [
@@ -20,12 +22,9 @@ const experiences: ExperienceItem[] = [
     dates: 'Aug 2025 - Present',
     logo: '/experience/florida-blue.png',
     tech: ['AWS', 'Azure', 'Python', 'Terraform'],
+    summary: 'Cloud Platform Engineering Team ☁️',
     websiteUrl: 'https://floridablue.com',
-    details: [
-      'Built and integrated custom AVM modules for Splunk and Wiz, extending centralized logging/security into lab and production Azure environments, improving monitoring coverage by 35%.',
-      'Enhanced AWS Resource Explorer by implementing a delegated multi-account aggregation model, providing unified visibility across 30+ AWS accounts and reducing resource discovery time by 40%.',
-      'Developed a Python automation script to extract Azure managed identities and map them to associated role assignments and policies by parsing Terraform state files and performing Azure API queries, exporting assignment IDs, application IDs, names, and locations into a unified CSV catalog for governance teams.',
-    ],
+    glow: ['#0090D4', '#57C3F0'],
   },
   {
     company: 'Florida Blue, A GuideWell Company',
@@ -33,12 +32,9 @@ const experiences: ExperienceItem[] = [
     dates: 'May 2025 - Aug 2025',
     logo: '/experience/florida-blue.png',
     tech: ['React', 'Spring Boot', 'Java'],
+    summary: 'Enterprise Workcenter Team 💻',
     websiteUrl: 'https://floridablue.com',
-    details: [
-      'Executed user stories in Agile sprints, collaborating with engineers to build and test production-ready features impacting 9,000+ employees and millions of customers.',
-      'Resolved a backend timeout issue in the Enterprise Workcenter tool by optimizing both the Spring Boot API layer and its React frontend interaction patterns, reducing repeated API calls by 75% and preventing duplicate task assignments across the organization.',
-      'Upgraded the Elasticsearch, Logstash, and Kibana (ELK) consumer from Java 17 to Java 21, and implemented RACF-based validation logic to eliminate employee status conflicts when identical names existed within the same group.',
-    ],
+    glow: ['#0090D4', '#57C3F0'],
   },
   {
     company: 'UF Society of Asian Scientists and Engineers',
@@ -46,37 +42,36 @@ const experiences: ExperienceItem[] = [
     dates: 'Feb 2024 - May 2025',
     logo: '/experience/uf-sase.png',
     tech: ['TypeScript', 'React', 'Tailwind CSS', 'Figma', 'Vercel'],
+    summary: 'Led front-end development/team 👨🏻‍💻',
     websiteUrl: 'https://ufsase.com',
-    details: [
-      'Partnered with a web development team to design and develop the UI for a new website serving 1,000+ members, resulting in a 73% increase in user engagement compared to the previous version.',
-      'Implemented 6+ key pages, including the navigation bar, about, board, and programs pages, leveraging Figma, TypeScript, React, and Tailwind CSS.',
-      'Led team meetings and coordinated development tasks in weekly standups, leveraging Agile and CI/CD workflows with Vercel testing. Reviewed and merged front-end pull requests while contributing 6,000+ lines of code.',
-    ],
+    glow: ['#1565C0', '#8BC34A'],
   },
   {
     company: 'CourseLynx',
     role: 'Software Engineer Intern',
-    dates: 'May 2024 - Aug 2024',
+    dates: 'May 2024 - Apr 2025',
     logo: '/experience/courselynx.png',
-    tech: ['Flutter', 'Dart', 'Hive'],
+    tech: ['Flutter', 'Dart', 'React Native', 'Hive'],
+    summary: 'Flutter and React Native Development 🪽⚛️',
     websiteUrl: 'https://courselynx.com',
-    details: [
-      'Resolved a critical bug in the Flutter application using Dart, reducing chat load times by 90% for newly added courses, impacting thousands of users and eliminating the need for app restarts.',
-      'Engineered a chat message caching system using a Hive database, optimizing the loading time for over 10,000 messages, and improving performance by 80%.',
-      'Developed and implemented a real-time user tagging feature in chat rooms, designing a dynamic UI for user tag lists that enhanced search efficiency, leading to a 27% increase in user growth.',
-    ],
+    glow: ['#1F6BFF', '#8DB8F5'],
+  },
+  {
+    company: 'BioVision Lab, Florida Museum of Natural History',
+    role: 'Software Developer',
+    dates: 'Sep 2023 - May 2024',
+    logo: '/experience/florida-museum-of-natural-history.png',
+    tech: ['Electron', 'React', 'TypeScript', 'Python', 'PyTorch'],
+    summary: 'Software Development Research Team 🔬',
+    websiteUrl: 'https://github.com/ThomasOli/BioVision',
+    glow: ['#1D8370', '#5FC2A8'],
   },
 ];
 
 function ExperienceSection(): React.JSX.Element {
   const { isDarkMode } = useTheme();
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const toggleOpen = (index: number): void => {
-    setOpenIndex((prev) => (prev === index ? null : index));
-  };
-
-  const cardClasses = `rounded-2xl border backdrop-blur-sm transition-all duration-300 hover:scale-[1.01] ${
+  const cardClasses = `rounded-2xl border backdrop-blur-sm hover:scale-[1.01] ${
     isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/[0.07]' : 'bg-black/[0.03] border-black/10 hover:bg-black/[0.05]'
   }`;
 
@@ -97,7 +92,7 @@ function ExperienceSection(): React.JSX.Element {
       <div className="relative">
         <div
           aria-hidden
-          className={`absolute left-5 top-2 bottom-2 w-px md:hidden ${
+          className={`absolute left-5 top-2 bottom-2 w-px lg:hidden ${
             isDarkMode
               ? 'bg-gradient-to-b from-transparent via-white/35 to-transparent'
               : 'bg-gradient-to-b from-transparent via-black/25 to-transparent'
@@ -105,36 +100,45 @@ function ExperienceSection(): React.JSX.Element {
         />
         <div
           aria-hidden
-          className={`hidden md:block absolute left-1/2 -translate-x-1/2 top-2 bottom-2 w-px ${
+          className={`hidden lg:block absolute left-1/2 -translate-x-1/2 top-2 bottom-2 w-px ${
             isDarkMode
               ? 'bg-gradient-to-b from-transparent via-white/35 to-transparent'
               : 'bg-gradient-to-b from-transparent via-black/25 to-transparent'
           }`}
         />
 
-        <div className="space-y-3 md:space-y-6">
+        <div className="space-y-3 lg:space-y-6">
           {experiences.map((experience, index) => {
-            const isOpen = openIndex === index;
             const isLeft = index % 2 === 0;
 
             const card = (
-              <div className={`${cardClasses} w-full max-w-[680px]`}>
+              <GlowCard colors={experience.glow} className={`${cardClasses} w-full max-w-[680px]`}>
                 <div className="p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.4, rotate: -12 }}
+                        whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+                        viewport={{ once: true, amount: 0.6 }}
+                        transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.25 }}
                         className={`w-14 h-14 sm:w-20 sm:h-20 shrink-0 rounded-xl overflow-hidden border ${
                           isDarkMode ? 'border-white/10 bg-white/10' : 'border-black/10 bg-white'
                         }`}
                       >
-                        <img
-                          src={experience.logo}
-                          alt={`${experience.company} logo`}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
+                        {experience.logo ? (
+                          <img
+                            src={experience.logo}
+                            alt={`${experience.company} logo`}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <Microscope className={`h-7 w-7 sm:h-9 sm:w-9 ${isDarkMode ? 'text-gray-200' : 'text-gray-700'}`} />
+                          </div>
+                        )}
+                      </motion.div>
 
                       <div className="min-w-0">
                         {experience.websiteUrl ? (
@@ -160,57 +164,33 @@ function ExperienceSection(): React.JSX.Element {
                       </div>
                     </div>
 
-                    <div className={`text-sm sm:text-base whitespace-nowrap ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {experience.dates}
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {experience.tech.map((item) => (
-                      <span
-                        key={`${experience.role}-${item}`}
-                        className={`rounded-full px-3 py-1 text-xs sm:text-sm ${
-                          isDarkMode ? 'bg-white/10 text-gray-200' : 'bg-black/10 text-gray-700'
-                        }`}
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleOpen(index)}
-                    className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                      isDarkMode
-                        ? 'border-white/20 text-gray-200 hover:bg-white/10'
-                        : 'border-black/20 text-gray-800 hover:bg-black/5'
-                    }`}
-                  >
-                    <span>{isOpen ? 'Hide details' : 'View details'}</span>
-                    <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.ul
-                        initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                        animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
-                        exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                        transition={{ duration: 0.3, ease: 'easeOut' }}
-                        className={`overflow-hidden ml-2 sm:ml-4 list-disc pl-5 space-y-2 ${
-                          isDarkMode ? 'text-gray-200' : 'text-gray-700'
-                        }`}
-                      >
-                        {experience.details.map((detail) => (
-                          <li key={detail}>{detail}</li>
-                        ))}
-                      </motion.ul>
+                    {experience.dates && (
+                      <div className={`text-sm sm:text-base whitespace-nowrap ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                        {experience.dates}
+                      </div>
                     )}
-                  </AnimatePresence>
+                  </div>
+
+                  <p className={`mt-3 text-base sm:text-lg ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>
+                    {experience.summary}
+                  </p>
+
+                  {experience.tech.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {experience.tech.map((item) => (
+                        <span
+                          key={`${experience.role}-${item}`}
+                          className={`rounded-full px-3 py-1 text-xs sm:text-sm ${
+                            isDarkMode ? 'bg-white/10 text-gray-200' : 'bg-black/10 text-gray-700'
+                          }`}
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
+              </GlowCard>
             );
 
             return (
@@ -222,7 +202,7 @@ function ExperienceSection(): React.JSX.Element {
                 viewport={{ once: true, amount: 0.4 }}
                 transition={{ duration: 0.65, delay: index * 0.08, ease: 'easeOut' }}
               >
-                <div className="md:hidden relative pl-14">
+                <div className="lg:hidden relative pl-14">
                   <div
                     aria-hidden
                     className={`absolute left-[13px] top-5 h-4 w-4 rounded-full border ${
@@ -232,8 +212,8 @@ function ExperienceSection(): React.JSX.Element {
                   {card}
                 </div>
 
-                <div className="hidden md:grid md:grid-cols-[minmax(0,1.15fr)_56px_minmax(0,1.15fr)] md:items-start">
-                  <div className={isLeft ? 'md:pr-10 flex justify-end' : ''}>{isLeft ? card : null}</div>
+                <div className="hidden lg:grid lg:grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] lg:items-start">
+                  <div className={isLeft ? 'lg:pr-6 xl:pr-10 flex justify-end' : ''}>{isLeft ? card : null}</div>
 
                   <div className="relative flex justify-center pt-5">
                     <div
@@ -244,7 +224,7 @@ function ExperienceSection(): React.JSX.Element {
                     />
                   </div>
 
-                  <div className={!isLeft ? 'md:pl-10 flex justify-start' : ''}>{!isLeft ? card : null}</div>
+                  <div className={!isLeft ? 'lg:pl-6 xl:pl-10 flex justify-start' : ''}>{!isLeft ? card : null}</div>
                 </div>
               </motion.article>
             );

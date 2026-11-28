@@ -6,12 +6,20 @@ import { useTheme } from '../contexts/ThemeContext';
 interface Project {
   name: string;
   description: string;
-  imageUrl: string;
+  imageUrl?: string;
   githubUrl: string;
   tech: string[];
 }
 
 const projects: Project[] = [
+  {
+    name: 'MLTrace',
+    description:
+      'Automated landmark placement, model training, and morphometric inference for biological image datasets. Built at the BioVision Lab, Florida Museum of Natural History.',
+    imageUrl: '/projects/mltrace-project.png',
+    githubUrl: 'https://github.com/ThomasOli/BioVision',
+    tech: ['Electron', 'React', 'TypeScript', 'Python', 'PyTorch', 'YOLO', 'dlib'],
+  },
   {
     name: 'Developer Portfolio',
     description: 'Interactive portfolio website with custom motion, dynamic sections, and polished responsive UI.',
@@ -94,14 +102,26 @@ function ProjectsSection(): React.JSX.Element {
             } hover:-translate-y-1`}
           >
             <div className="relative aspect-[16/10] overflow-hidden">
-              <img
-                src={project.imageUrl}
-                alt={`${project.name} preview`}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-              />
+              {project.imageUrl ? (
+                <img
+                  src={project.imageUrl}
+                  alt={`${project.name} preview`}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div
+                  className={`flex h-full w-full items-center justify-center text-3xl font-bold tracking-tight transition-transform duration-500 group-hover:scale-105 ${
+                    isDarkMode
+                      ? 'bg-gradient-to-br from-emerald-900/60 via-sky-900/50 to-indigo-900/60 text-white/80'
+                      : 'bg-gradient-to-br from-emerald-100 via-sky-100 to-indigo-100 text-gray-800/80'
+                  }`}
+                >
+                  {project.name}
+                </div>
+              )}
               <div
                 className={`absolute inset-0 ${
                   isDarkMode
@@ -124,18 +144,20 @@ function ProjectsSection(): React.JSX.Element {
                 {project.description}
               </p>
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                {project.tech.map((item) => (
-                  <span
-                    key={`${project.name}-${item}`}
-                    className={`rounded-full px-3 py-1 text-xs sm:text-sm ${
-                      isDarkMode ? 'bg-white/10 text-gray-200' : 'bg-black/10 text-gray-700'
-                    }`}
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
+              {project.tech.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {project.tech.map((item) => (
+                    <span
+                      key={`${project.name}-${item}`}
+                      className={`rounded-full px-3 py-1 text-xs sm:text-sm ${
+                        isDarkMode ? 'bg-white/10 text-gray-200' : 'bg-black/10 text-gray-700'
+                      }`}
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.a>
         ))}

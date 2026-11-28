@@ -10,6 +10,7 @@ import About from './components/About';
 import ScrollArrow from './components/ScrollArrow';
 import ActivityHubSection from './components/ActivityHubSection';
 import ExperienceSection from './components/ExperienceSection';
+import EducationSection from './components/EducationSection';
 import ProjectsSection from './components/ProjectsSection';
 import SkillsSection from './components/SkillsSection';
 import ContactSection from './components/ContactSection';
@@ -109,6 +110,17 @@ function App(): React.JSX.Element {
           transition={{ duration: 0.55, ease: 'easeOut' }}
         >
           <ActivityHubSection />
+        </motion.section>
+
+        <motion.section
+          id="education"
+          className="py-0"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+        >
+          <EducationSection />
         </motion.section>
 
         <motion.section

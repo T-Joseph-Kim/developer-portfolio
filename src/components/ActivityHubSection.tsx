@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { CloudSun, Download, ExternalLink, Github, Headphones, Heart } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CloudSun, Download, ExternalLink, Github, Headphones } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface SpotifyTrack {
@@ -21,8 +21,48 @@ interface WeatherSnapshot {
 const GITHUB_USERNAME = 'T-Joseph-Kim';
 const SPOTIFY_RECENT_ENDPOINT =
   (import.meta.env.VITE_SPOTIFY_RECENT_ENDPOINT as string | undefined) ?? '/api/spotify/recently-played';
-const LIKES_ENDPOINT = '/api/likes';
-const LIKE_STORAGE_KEY = 'activity_hub_likes';
+const REACTIONS_ENDPOINT = '/api/likes';
+const REACTIONS_CACHE_KEY = 'activity_hub_reactions';
+const REACTED_STORAGE_KEY = 'activity_hub_reacted';
+
+const REACTIONS = [
+  { id: 'heart', emoji: '❤️', label: 'Love it' },
+  { id: 'fire', emoji: '🔥', label: 'Fire' },
+  { id: 'clap', emoji: '👏', label: 'Applause' },
+  { id: 'rocket', emoji: '🚀', label: 'Ship it' },
+] as const;
+
+type ReactionId = (typeof REACTIONS)[number]['id'];
+type ReactionCounts = Record<ReactionId, number>;
+
+const EMPTY_COUNTS: ReactionCounts = { heart: 0, fire: 0, clap: 0, rocket: 0 };
+
+const normalizeCounts = (raw: unknown): ReactionCounts => {
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<string, unknown>>;
+  const counts = { ...EMPTY_COUNTS };
+  for (const { id } of REACTIONS) {
+    const value = Number(source[id]);
+    counts[id] = Number.isFinite(value) ? value : 0;
+  }
+  return counts;
+};
+
+const readStoredJson = <T,>(key: string, fallback: T): T => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeStoredJson = (key: string, value: unknown): void => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage errors (private mode etc.); in-memory state still works.
+  }
+};
 
 let recentTrackRequest: Promise<SpotifyTrack | null> | null = null;
 let recentTrackCache: SpotifyTrack | null | undefined;
@@ -74,19 +114,13 @@ function ActivityHubSection(): React.JSX.Element {
   const [track, setTrack] = useState<SpotifyTrack | null>(null);
   const [isLoadingTrack, setIsLoadingTrack] = useState<boolean>(Boolean(SPOTIFY_RECENT_ENDPOINT));
   const [graphSrc, setGraphSrc] = useState<string>(`https://github.com/users/${GITHUB_USERNAME}/contributions`);
-  const [likeCount, setLikeCount] = useState<number>(0);
-  const [isLiking, setIsLiking] = useState<boolean>(false);
-  const [hasLiked, setHasLiked] = useState<boolean>(false);
+  const [reactionCounts, setReactionCounts] = useState<ReactionCounts>(() =>
+    normalizeCounts(readStoredJson(REACTIONS_CACHE_KEY, EMPTY_COUNTS))
+  );
+  const [reacted, setReacted] = useState<ReactionId[]>(() => readStoredJson<ReactionId[]>(REACTED_STORAGE_KEY, []));
+  const [pending, setPending] = useState<ReactionId | null>(null);
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [isLoadingWeather, setIsLoadingWeather] = useState<boolean>(true);
-
-  const saveLocalLikes = (value: number): void => {
-    try {
-      localStorage.setItem(LIKE_STORAGE_KEY, String(value));
-    } catch {
-      // Ignore storage errors and keep in-memory count.
-    }
-  };
 
   useEffect(() => {
     if (!SPOTIFY_RECENT_ENDPOINT) return;
@@ -112,23 +146,21 @@ function ActivityHubSection(): React.JSX.Element {
   useEffect(() => {
     let isMounted = true;
 
-    const loadLikes = async (): Promise<void> => {
+    const loadReactions = async (): Promise<void> => {
       try {
-        const response = await fetch(`${LIKES_ENDPOINT}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!response.ok) throw new Error('Could not load like count');
-        const data = (await response.json()) as { value?: number };
+        const response = await fetch(`${REACTIONS_ENDPOINT}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Could not load reactions');
+        const data = (await response.json()) as { reactions?: unknown };
         if (!isMounted) return;
-        const value = typeof data.value === 'number' ? data.value : 0;
-        setLikeCount(value);
-        saveLocalLikes(value);
+        const counts = normalizeCounts(data.reactions);
+        setReactionCounts(counts);
+        writeStoredJson(REACTIONS_CACHE_KEY, counts);
       } catch {
-        if (!isMounted) return;
-        const localValue = Number(localStorage.getItem(LIKE_STORAGE_KEY) ?? '0');
-        setLikeCount(Number.isFinite(localValue) ? localValue : 0);
+        // Keep the cached counts from localStorage.
       }
     };
 
-    loadLikes();
+    loadReactions();
     return () => {
       isMounted = false;
     };
@@ -180,24 +212,27 @@ function ActivityHubSection(): React.JSX.Element {
     };
   }, []);
 
-  const addLike = async (): Promise<void> => {
-    if (isLiking || hasLiked) return;
-    setIsLiking(true);
+  const addReaction = async (id: ReactionId): Promise<void> => {
+    if (pending || reacted.includes(id)) return;
+    setPending(id);
+
+    // Optimistic update so the tap feels instant.
+    const nextReacted = [...reacted, id];
+    setReacted(nextReacted);
+    writeStoredJson(REACTED_STORAGE_KEY, nextReacted);
+    setReactionCounts((prev) => ({ ...prev, [id]: prev[id] + 1 }));
+
     try {
-      const response = await fetch(LIKES_ENDPOINT, { method: 'POST', cache: 'no-store' });
-      if (!response.ok) throw new Error('Could not increment like count');
-      const data = (await response.json()) as { value?: number };
-      const value = typeof data.value === 'number' ? data.value : likeCount + 1;
-      setLikeCount(value);
-      saveLocalLikes(value);
-      setHasLiked(true);
+      const response = await fetch(`${REACTIONS_ENDPOINT}?reaction=${id}`, { method: 'POST', cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not add reaction');
+      const data = (await response.json()) as { reactions?: unknown };
+      const counts = normalizeCounts(data.reactions);
+      setReactionCounts(counts);
+      writeStoredJson(REACTIONS_CACHE_KEY, counts);
     } catch {
-      const value = likeCount + 1;
-      setLikeCount(value);
-      saveLocalLikes(value);
-      setHasLiked(true);
+      // Keep the optimistic count; the next page load re-syncs from the server.
     } finally {
-      setIsLiking(false);
+      setPending(null);
     }
   };
 
@@ -363,37 +398,68 @@ function ActivityHubSection(): React.JSX.Element {
               isDarkMode ? 'border-white/10 bg-black/30' : 'border-black/10 bg-white/70'
             }`}
           >
-            <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Community Likes</h3>
-            <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Tap the heart to leave a like.</p>
+            <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Leave a Reaction</h3>
+            <p className={`mt-1 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+              {reacted.length > 0 ? 'Thanks for stopping by!' : 'Tap an emoji to say hi.'}
+            </p>
 
-            <div className="mt-4 flex items-center gap-4">
-              <div className="relative group">
-                <button
-                  type="button"
-                  onClick={addLike}
-                  disabled={isLiking || hasLiked}
-                  aria-label={hasLiked ? 'Liked' : 'Add a like'}
-                  className={`inline-flex h-12 w-12 items-center justify-center rounded-full border transition-transform duration-200 hover:scale-105 active:scale-95 ${
-                    isDarkMode
-                      ? 'border-white/20 bg-white/[0.06] text-rose-300 hover:bg-white/[0.12]'
-                      : 'border-black/20 bg-black/[0.04] text-rose-600 hover:bg-black/[0.10]'
-                  }`}
-                >
-                  <Heart className={`h-6 w-6 ${isLiking ? 'animate-pulse' : ''}`} fill={hasLiked ? 'currentColor' : 'none'} />
-                </button>
-                <span
-                  className={`pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-xs opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
-                    isDarkMode ? 'bg-white text-black' : 'bg-gray-900 text-white'
-                  }`}
-                >
-                  {hasLiked ? 'Liked!' : 'Add a like!'}
-                </span>
-              </div>
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {REACTIONS.map(({ id, emoji, label }) => {
+                const isReacted = reacted.includes(id);
+                return (
+                  <motion.button
+                    key={id}
+                    type="button"
+                    onClick={() => addReaction(id)}
+                    disabled={isReacted || pending !== null}
+                    aria-label={`${label}: ${reactionCounts[id]} reactions${isReacted ? ' (you reacted)' : ''}`}
+                    aria-pressed={isReacted}
+                    title={isReacted ? 'Thanks!' : label}
+                    whileHover={isReacted ? undefined : { y: -3 }}
+                    whileTap={isReacted ? undefined : { scale: 0.88 }}
+                    className={`relative flex flex-col items-center gap-1 rounded-xl border py-2.5 transition-colors duration-200 disabled:cursor-default ${
+                      isReacted
+                        ? isDarkMode
+                          ? 'border-sky-300/50 bg-sky-400/15'
+                          : 'border-blue-600/40 bg-blue-500/10'
+                        : isDarkMode
+                          ? 'border-white/15 bg-white/[0.05] hover:bg-white/[0.12]'
+                          : 'border-black/15 bg-black/[0.03] hover:bg-black/[0.08]'
+                    }`}
+                  >
+                    <motion.span
+                      key={isReacted ? 'on' : 'off'}
+                      initial={isReacted ? { scale: 0.4 } : false}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 12 }}
+                      className="text-2xl leading-none"
+                      aria-hidden
+                    >
+                      {emoji}
+                    </motion.span>
+                    <span className={`text-sm font-semibold tabular-nums ${isDarkMode ? 'text-gray-100' : 'text-gray-800'}`}>
+                      {reactionCounts[id]}
+                    </span>
 
-              <div>
-                <p className={`text-4xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{likeCount}</p>
-                <p className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>total likes</p>
-              </div>
+                    <AnimatePresence>
+                      {pending === id && (
+                        <motion.span
+                          initial={{ opacity: 1, y: 0 }}
+                          animate={{ opacity: 0, y: -28 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.7, ease: 'easeOut' }}
+                          className={`pointer-events-none absolute -top-1 text-xs font-bold ${
+                            isDarkMode ? 'text-sky-300' : 'text-blue-600'
+                          }`}
+                          aria-hidden
+                        >
+                          +1
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </motion.button>
+                );
+              })}
             </div>
           </motion.article>
 

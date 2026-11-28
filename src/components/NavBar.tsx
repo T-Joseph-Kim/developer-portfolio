@@ -20,7 +20,7 @@ function Navbar(): React.JSX.Element {
   // Keep Tailwind entry/exit animation; prevent body scroll on mobile when open
   useEffect(() => {
     const updateScrollLock = () => {
-      if (menuOpen && window.innerWidth < 768) {
+      if (menuOpen && window.innerWidth < 1024) {
         document.body.style.overflow = 'hidden';
       } else {
         document.body.style.overflow = '';
@@ -42,7 +42,7 @@ function Navbar(): React.JSX.Element {
         window.requestAnimationFrame(() => {
           setScrolled(window.scrollY > 0);
 
-          const sections = ['home', 'experience', 'projects', 'skills', 'contact'];
+          const sections = ['home', 'education', 'experience', 'projects', 'skills', 'contact'];
           const scrollPosition = window.scrollY + 200;
           let currentSection = 'home';
 
@@ -194,15 +194,15 @@ function Navbar(): React.JSX.Element {
 
               {/* Desktop Nav Links */}
               <div
-                className={`hidden md:flex items-center transition-all duration-300 ease-out ${
-                  scrolled ? 'space-x-12' : 'space-x-8'
+                className={`hidden lg:flex items-center transition-all duration-300 ease-out ${
+                  scrolled ? 'gap-2 xl:gap-8' : 'gap-1 xl:gap-5'
                 }`}
               >
-                {['experience', 'projects', 'skills', 'contact'].map((section) => (
+                {['education', 'experience', 'projects', 'skills', 'contact'].map((section) => (
                   <button
                     key={section}
                     onClick={() => scrollToSection(section)}
-                    className={`px-4 py-2 rounded-xl font-medium text-lg transition-all duration-300 transform
+                    className={`px-3 xl:px-4 py-2 rounded-xl font-medium text-base xl:text-lg whitespace-nowrap transition-all duration-300 transform
                       ${activeSection === section
                         ? (isDarkMode ? 'bg-white/20 scale-105 translate-y-1' : 'bg-black/20 scale-105 translate-y-1')
                         : (isDarkMode
@@ -252,7 +252,7 @@ function Navbar(): React.JSX.Element {
                 {/* Hamburger */}
                 <button
                   onClick={() => setMenuOpen(!menuOpen)}
-                  className="md:hidden p-2 rounded-xl transition-all duration-300 transform hover:scale-105 hover:translate-y-1"
+                  className="lg:hidden p-2 rounded-xl transition-all duration-300 transform hover:scale-105 hover:translate-y-1"
                 >
                   <FaBars className={`w-5 h-5 ${isDarkMode ? 'text-white' : 'text-gray-900'}`} />
                 </button>
@@ -265,7 +265,7 @@ function Navbar(): React.JSX.Element {
       {/* Full-Screen Bottom Sheet */}
       <div
         ref={sheetRef}
-        className={`fixed inset-0 z-50 md:hidden transition-transform duration-400 ease-in-out ${
+        className={`fixed inset-0 z-50 lg:hidden transition-transform duration-400 ease-in-out ${
           menuOpen ? 'translate-y-0' : 'translate-y-full'
         }`}
         style={{ touchAction: 'none', willChange: 'transform' }} // fluid drag, GPU hint
@@ -308,7 +308,7 @@ function Navbar(): React.JSX.Element {
 
           {/* Section buttons */}
           <div className="flex flex-col space-y-3 px-6">
-            {['experience', 'projects', 'skills', 'contact'].map((section) => (
+            {['education', 'experience', 'projects', 'skills', 'contact'].map((section) => (
               <button
                 key={section}
                 onClick={() => scrollToSection(section)}
