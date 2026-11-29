@@ -140,3 +140,25 @@ html, body, button, a, input, textarea, select, svg, [data-testid="dark-mode-swi
     transition: none;
   }
 }
+
+/* Spinning vinyl in the Activity Hub (see VinylRecord.tsx). 33⅓ rpm is ≈1.8s per turn; slowed to feel calm. */
+@keyframes vinyl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-disc {
+  animation: vinyl-spin 3.6s linear infinite;
+  animation-play-state: paused; /* only spins while the Spotify embed is playing */
+}
+
+.vinyl-disc.is-playing {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-disc {
+    animation: none;
+  }
+}

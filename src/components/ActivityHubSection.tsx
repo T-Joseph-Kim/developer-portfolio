@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Download, ExternalLink, Github, Headphones, Music2 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import KittyDash from './KittyDash';
+import SpotifyPlayer from './SpotifyPlayer';
+import VinylRecord from './VinylRecord';
 
 interface SpotifyTrack {
   title: string;
@@ -92,6 +94,7 @@ const fetchRecentTrackOnce = async (): Promise<SpotifyTrack | null> => {
 function ActivityHubSection(): React.JSX.Element {
   const { isDarkMode } = useTheme();
   const [track, setTrack] = useState<SpotifyTrack | null>(null);
+  const [isTrackPlaying, setIsTrackPlaying] = useState<boolean>(false);
   const [isLoadingTrack, setIsLoadingTrack] = useState<boolean>(Boolean(SPOTIFY_RECENT_ENDPOINT));
   const [graphSrc, setGraphSrc] = useState<string>(`https://github.com/users/${GITHUB_USERNAME}/contributions`);
   const [reactionCounts, setReactionCounts] = useState<ReactionCounts>(() =>
@@ -270,9 +273,6 @@ function ActivityHubSection(): React.JSX.Element {
                 <Headphones className="h-5 w-5" />
                 <h3 className={`text-lg font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Recently Played</h3>
               </div>
-              {!isLoadingTrack && track && (
-                <span className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{track.playedAt}</span>
-              )}
             </div>
 
             {isLoadingTrack && (
@@ -281,36 +281,72 @@ function ActivityHubSection(): React.JSX.Element {
 
             {!isLoadingTrack && track && (
               <div
-                className={`group block rounded-2xl border p-4 transition-colors ${
+                className={`relative overflow-hidden rounded-2xl border p-4 sm:p-5 ${
                   isDarkMode
-                    ? 'border-emerald-300/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.03] to-white/[0.03] hover:bg-white/[0.08]'
-                    : 'border-emerald-700/20 bg-gradient-to-br from-emerald-500/10 via-black/[0.01] to-black/[0.03] hover:bg-black/[0.07]'
+                    ? 'border-emerald-300/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.03] to-white/[0.03]'
+                    : 'border-emerald-700/20 bg-gradient-to-br from-emerald-500/10 via-black/[0.01] to-black/[0.03]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <a
-                    href={track.songUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`ml-auto text-xs font-semibold ${isDarkMode ? 'text-emerald-300 hover:text-emerald-200' : 'text-emerald-700 hover:text-emerald-900'}`}
-                  >
-                    Open in Spotify
-                  </a>
-                </div>
-
-                {getSpotifyTrackId(track.songUrl) && (
-                  <div className="mt-3 overflow-hidden rounded-xl border border-emerald-400/20">
-                    <iframe
-                      src={`https://open.spotify.com/embed/track/${getSpotifyTrackId(track.songUrl)}?utm_source=generator&theme=${isDarkMode ? '0' : '1'}`}
-                      width="100%"
-                      height="152"
-                      frameBorder="0"
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                      loading="lazy"
-                      title={`${track.title} Spotify embed`}
-                    />
-                  </div>
+                {/* Blurred album art wash behind everything */}
+                {track.albumArtUrl && (
+                  <img
+                    src={track.albumArtUrl}
+                    alt=""
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-20 blur-2xl"
+                  />
                 )}
+
+                <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                  <VinylRecord
+                    albumArtUrl={track.albumArtUrl}
+                    title={track.title}
+                    isPlaying={isTrackPlaying}
+                    className="w-40 shrink-0 sm:w-44" />
+
+                  <div className="w-full min-w-0 flex-1">
+                    <p
+                      className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${
+                        isDarkMode ? 'text-emerald-300' : 'text-emerald-700'
+                      }`}
+                    >
+                      Last played {track.playedAt}
+                    </p>
+                    <h4
+                      className={`mt-1 truncate text-xl sm:text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}
+                      title={track.title}
+                    >
+                      {track.title}
+                    </h4>
+                    <p className={`truncate text-sm sm:text-base ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={track.artist}>
+                      {track.artist}
+                    </p>
+
+                    <a
+                      href={track.songUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        isDarkMode
+                          ? 'bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25'
+                          : 'bg-emerald-600/10 text-emerald-800 hover:bg-emerald-600/20'
+                      }`}
+                    >
+                      Open in Spotify <ExternalLink className="h-3 w-3" />
+                    </a>
+
+                    {getSpotifyTrackId(track.songUrl) && (
+                      <div className="mt-3 overflow-hidden rounded-xl">
+                        <SpotifyPlayer
+                          trackId={getSpotifyTrackId(track.songUrl) as string}
+                          title={track.title}
+                          isDarkMode={isDarkMode}
+                          onPlayingChange={setIsTrackPlaying}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             )}
 

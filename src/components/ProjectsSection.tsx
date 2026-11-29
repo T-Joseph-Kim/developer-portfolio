@@ -8,6 +8,7 @@ interface Project {
   description: string;
   imageUrl?: string;
   githubUrl: string;
+  websiteUrl?: string;
   tech: string[];
 }
 
@@ -25,7 +26,17 @@ const projects: Project[] = [
     description: 'Interactive portfolio website with custom motion, dynamic sections, and polished responsive UI.',
     imageUrl: '/projects/portfolio-project.webp',
     githubUrl: 'https://github.com/T-Joseph-Kim/developer-portfolio',
+    websiteUrl: 'https://tjosephkim.vercel.app/',
     tech: ['React', 'TypeScript', 'Tailwind', 'Express', 'Vercel', 'Upstash Database'],
+  },
+  {
+    name: 'UF SASE Website',
+    description:
+      'Led front-end development for the official website of the UF Society of Asian Scientists and Engineers, from Figma designs to responsive, production-ready pages.',
+    imageUrl: '/projects/ufsase-project.webp',
+    githubUrl: 'https://github.com/UF-SASE-Web-Team/UF-SASE-Website',
+    websiteUrl: 'https://ufsase.com/',
+    tech: ['TypeScript', 'React', 'Tailwind CSS', 'Figma', 'Vercel'],
   },
   {
     name: 'WAD Filesystem',
@@ -86,11 +97,8 @@ function ProjectsSection(): React.JSX.Element {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {projects.map((project, index) => (
-          <motion.a
+          <motion.div
             key={project.name}
-            href={project.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
             initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
@@ -101,6 +109,14 @@ function ProjectsSection(): React.JSX.Element {
                 : 'bg-black/[0.03] border-black/10 hover:border-black/20'
             } hover:-translate-y-1`}
           >
+            {/* Whole card opens GitHub; the "Live site" button sits above this link. */}
+            <a
+              href={project.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${project.name} on GitHub`}
+              className="absolute inset-0 z-[1] rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            />
             <div className="relative aspect-[16/10] overflow-hidden">
               {project.imageUrl ? (
                 <img
@@ -134,9 +150,25 @@ function ProjectsSection(): React.JSX.Element {
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{project.name}</h3>
-                <div className={`flex items-center gap-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  <Github className="h-4 w-4" />
-                  <ExternalLink className="h-4 w-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                <div className={`flex shrink-0 items-center gap-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                  {project.websiteUrl && (
+                    <a
+                      href={project.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`relative z-[2] inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        isDarkMode
+                          ? 'border-sky-300/40 text-sky-300 hover:bg-sky-300/10'
+                          : 'border-blue-600/30 text-blue-700 hover:bg-blue-600/10'
+                      }`}
+                    >
+                      Live site <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  <Github className="h-4 w-4" aria-hidden />
+                  {!project.websiteUrl && (
+                    <ExternalLink className="h-4 w-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100" aria-hidden />
+                  )}
                 </div>
               </div>
 
@@ -159,7 +191,7 @@ function ProjectsSection(): React.JSX.Element {
                 </div>
               )}
             </div>
-          </motion.a>
+          </motion.div>
         ))}
       </div>
     </div>
